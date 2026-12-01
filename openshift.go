@@ -10,7 +10,7 @@ import (
 )
 
 // IsOpenShift determines if the cluster is running OpenShift by checking for specific OpenShift API groups.
-func (k8s *K8SExec) IsOpenShift() bool {
+func (k8s *K8SExec) isOpenShift() bool {
 	// OpenShift always registers this API group
 	groups, err := k8s.Clientset.Discovery().ServerGroups()
 	if err != nil {
@@ -27,7 +27,7 @@ func (k8s *K8SExec) IsOpenShift() bool {
 
 // GetSCC retrieves the SecurityContextConstraints (SCC) named "restricted-v2" from an OpenShift cluster.
 // Returns the SCC object or an error if the cluster is not OpenShift or if retrieval fails.
-func (k8s *K8SExec) GetSCC(sccName string) (*v1.SecurityContextConstraints, error) {
+func (k8s *K8SExec) getSCC(sccName string) (*v1.SecurityContextConstraints, error) {
 	if !k8s.IsOpenShift() {
 		return nil, fmt.Errorf("cluster is not running OpenShift")
 	}

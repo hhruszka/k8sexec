@@ -34,6 +34,8 @@ import (
 	"k8s.io/client-go/tools/remotecommand"
 	"k8s.io/client-go/util/exec"
 	"k8s.io/streaming/pkg/httpstream"
+
+	openshiftv1 "github.com/openshift/api/security/v1"
 )
 
 // ExecutionStatus is an alias for execrecord.ExecutionRecord. The type moved to
@@ -49,8 +51,10 @@ type ExecutionStatus = execrecord.Record
 // It includes details necessary for operations, such as cluster configuration, target pod and container,
 // and authentication credentials, facilitating effective interaction with Kubernetes resources.
 type K8SExec struct {
-	Config    *rest.Config
-	Clientset kubernetes.Interface
+	Config      *rest.Config
+	Clientset   kubernetes.Interface
+	IsOpenShift func() bool
+	GetSCC      func(sccName string) (*openshiftv1.SecurityContextConstraints, error)
 }
 
 // ExitCode and its constants moved to github.com/hhruszka/execrecord so that
@@ -153,10 +157,14 @@ func New(kubeconfig string, qps float32, burst int, timeout time.Duration) (info
 		return nil, err
 	}
 
-	return &K8SExec{
+	k8s := &K8SExec{
 		Config:    config,
 		Clientset: clientset,
-	}, nil
+	}
+	k8s.IsOpenShift = k8s.isOpenShift
+	k8s.GetSCC = k8s.getSCC
+
+	return k8s, nil
 }
 
 func (k8s *K8SExec) Clone() (*K8SExec, error) {
